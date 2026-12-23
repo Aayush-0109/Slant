@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
+use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
@@ -26,8 +27,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::config::{log_err, log_info};
 
-const THUMB_W: u32 = 480;
-const THUMB_H: u32 = 270;
+const THUMB_W: u32 = 800;
+const THUMB_H: u32 = 450;
+const PREVIEW_JPEG_QUALITY: u8 = 94;
 const MAX_GPU_TEX_DIM: u32 = 4096;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -269,12 +271,62 @@ fn generate_thumb(thumbs_dir: &Path, src: &Path, dst: &Path) -> Result<DynamicIm
     Ok(resized)
 }
 
+/// Loads a wallpaper cropped to the screen, keeping a cached copy so revisits are instant.
+pub fn load_preview(
+    base_dir: &Path,
+    src: &Path,
+    w: u32,
+    h: u32,
+) -> Result<(u32, u32, Vec<u8>), String> {
+    let thumbs_dir = base_dir.join("thumbs");
+    let name = src.file_name().unwrap_or_default().to_string_lossy();
+    let dst = thumbs_dir.join(format!("{name}.{w}x{h}.preview.jpg"));
+    if thumb_is_fresh(src, &dst)? {
+        if let Ok(cached) = load_cached_thumb_rgba(&dst) {
+            return Ok(cached);
+        }
+    }
+    let img = decode_oriented_image(src)?.resize_to_fill(w, h, FilterType::Triangle);
+    let mut encoded = Vec::new();
+    let tmp = thumbs_dir.join(format!("{name}.{}.preview.tmp", std::process::id()));
+    let stored = JpegEncoder::new_with_quality(&mut encoded, PREVIEW_JPEG_QUALITY)
+        .encode_image(&img.to_rgb8())
+        .map_err(|e| e.to_string())
+        .and_then(|()| std::fs::write(&tmp, &encoded).map_err(|e| e.to_string()))
+        .and_then(|()| std::fs::rename(&tmp, &dst).map_err(|e| e.to_string()));
+    if let Err(e) = stored {
+        log_err(&format!("preview cache {}: {e}", dst.display()));
+    }
+    Ok((w, h, img.into_rgba8().into_raw()))
+}
+
+fn is_same_image(a: &Path, b: &Path) -> bool {
+    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase());
+    let len = |p: &Path| std::fs::metadata(p).map(|m| m.len()).ok();
+    name(a) == name(b) && len(a) == len(b)
+}
+
+/// The folder's wallpapers, led by the current one when it lives somewhere else.
+/// Returns the position of the current wallpaper.
+pub fn list_with_current(dir: &Path, current: Option<&Path>) -> (Vec<PathBuf>, usize) {
+    let mut files = list_wallpapers(dir);
+    let Some(current) = current.filter(|p| is_candidate_image(p)) else {
+        return (files, 0);
+    };
+    match files.iter().position(|f| is_same_image(f, current)) {
+        Some(at) => (files, at),
+        None => {
+            files.insert(0, current.to_path_buf());
+            (files, 0)
+        }
+    }
+}
+
 /// Loads all carousel thumbnails in parallel across CPU cores, leaving 1 core free
 /// for the main thread's D3D11/DirectComposition initialization.
-pub fn load_thumbs_for_picker(base_dir: &Path, wall_dir: &Path) -> Vec<DecodedThumb> {
+pub fn load_thumbs_for_picker(base_dir: &Path, files: &[PathBuf]) -> Vec<DecodedThumb> {
     let thumbs_dir = base_dir.join("thumbs");
     let _ = std::fs::create_dir_all(&thumbs_dir);
-    let files = list_wallpapers(wall_dir);
     if files.is_empty() {
         return Vec::new();
     }
@@ -415,6 +467,13 @@ pub fn warm_thumbnails(base_dir: &Path, wall_dir: &Path) -> (usize, usize) {
             let fname = entry.file_name();
             let s = fname.to_string_lossy();
             if s.starts_with("applied_wallpaper_") || s.starts_with("lockscreen_target") {
+                continue;
+            }
+            let source = s
+                .strip_suffix(".preview.jpg")
+                .and_then(|rest| rest.rsplit_once('.'))
+                .map(|(name, _)| format!("{name}.jpg"));
+            if source.is_some_and(|thumb| valid_thumbs.contains(std::ffi::OsStr::new(&thumb))) {
                 continue;
             }
             if s.ends_with(".jpg") && !valid_thumbs.contains(&fname) {

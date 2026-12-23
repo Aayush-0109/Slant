@@ -14,6 +14,7 @@ pub struct Config {
     pub card_gap: u32,
     pub duration_ms: u64,
     pub outline_color: Option<[f32; 3]>,
+    pub sync_lock_screen: bool,
 }
 
 fn has_assets(dir: &Path) -> bool {
@@ -108,11 +109,12 @@ impl Config {
     pub fn load(base_dir: &Path) -> Self {
         let mut cfg = Self {
             wallpaper_dir: default_wallpaper_dir(),
-            card_width: 440,
-            card_height: 248,
-            card_gap: 26,
+            card_width: 520,
+            card_height: 300,
+            card_gap: 14,
             duration_ms: 1800,
             outline_color: None,
+            sync_lock_screen: false,
         };
 
         let Ok(raw) = std::fs::read_to_string(base_dir.join("config.ini")) else {
@@ -168,6 +170,7 @@ impl Config {
                     }
                 }
                 "outline_color" => cfg.outline_color = parse_hex_color(val),
+                "sync_lock_screen" => cfg.sync_lock_screen = val.eq_ignore_ascii_case("true"),
                 _ => {}
             }
         }

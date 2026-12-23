@@ -927,6 +927,27 @@ fn run_gpu_transition(
     }
 }
 
+fn spawn_lock_screen_sync(base_dir: &Path, staged: &Path) {
+    let lock_copy = media::prepare_lockscreen_copy(base_dir, staged);
+    if let Ok(exe) = std::env::current_exe() {
+        if let Err(e) = Command::new(exe).arg("--lockscreen").arg(&lock_copy).spawn() {
+            log_err(&format!("failed to spawn --lockscreen: {e}"));
+        }
+    }
+}
+
+/// Applies without a transition, for when the picker's own preview already covers the desktop.
+pub fn apply_behind_preview(base_dir: &Path, cfg: &Config, target: &Path) -> Result<(), String> {
+    claim_apply_ticket(base_dir);
+    let staged = media::prepare_system_apply_path(base_dir, target)?;
+    media::set_desktop_wallpaper(&staged)?;
+    media::save_current_wallpaper(base_dir, target);
+    if cfg.sync_lock_screen {
+        spawn_lock_screen_sync(base_dir, &staged);
+    }
+    Ok(())
+}
+
 pub fn apply_wallpaper(base_dir: &Path, cfg: &Config, target_path: &Path) -> Result<(), String> {
     if !target_path.is_file() {
         let msg = format!("target wallpaper not found: {}", target_path.display());
@@ -1008,11 +1029,8 @@ pub fn apply_wallpaper(base_dir: &Path, cfg: &Config, target_path: &Path) -> Res
     media::save_current_wallpaper(base_dir, target_path);
     drop(_mutex_guard);
 
-    let lock_copy = media::prepare_lockscreen_copy(base_dir, &final_staged);
-    if let Ok(exe) = std::env::current_exe() {
-        if let Err(e) = Command::new(exe).arg("--lockscreen").arg(&lock_copy).spawn() {
-            log_err(&format!("failed to spawn --lockscreen: {e}"));
-        }
+    if cfg.sync_lock_screen {
+        spawn_lock_screen_sync(base_dir, &final_staged);
     }
 
     Ok(())

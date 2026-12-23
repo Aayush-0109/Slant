@@ -35,11 +35,12 @@ if (-not (Test-Path $WallpaperDir)) {
 $ini = @"
 # wallpick configuration
 wallpaper_dir = $WallpaperDir
-card_width = 440
-card_height = 248
-card_gap = 26
+card_width = 520
+card_height = 300
+card_gap = 14
 duration_ms = 1800
 outline_color = auto
+sync_lock_screen = false
 "@
 [System.IO.File]::WriteAllText((Join-Path $BaseDir 'config.ini'), $ini, $utf8NoBom)
 Write-Host "[OK] Wrote config.ini -> $WallpaperDir" -ForegroundColor Green

@@ -6,6 +6,7 @@ mod d3d;
 mod fx;
 mod hotkey;
 mod media;
+mod text;
 
 use std::path::PathBuf;
 
