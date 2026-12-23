@@ -217,7 +217,7 @@ pub fn load_rgba(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     Ok((w, h, rgba))
 }
 
-/// Fast path for Wallpick's own cached JPEG thumbnails (known format, already oriented and sized).
+/// Fast path for Slant's own cached JPEG thumbnails (known format, already oriented and sized).
 fn load_cached_thumb_rgba(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     let bytes = std::fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     let img = image::load_from_memory_with_format(&bytes, ImageFormat::Jpeg)
@@ -704,7 +704,7 @@ pub fn set_lock_screen(path: &Path) -> Result<(), String> {
     let (target_path, temp_to_remove) = if is_prepared {
         (path.to_path_buf(), Some(path.to_path_buf()))
     } else {
-        let staged = stage_lockscreen_file(path, &std::env::temp_dir(), "wallpick_lockscreen")?;
+        let staged = stage_lockscreen_file(path, &std::env::temp_dir(), "slant_lockscreen")?;
         (staged.clone(), Some(staged))
     };
 

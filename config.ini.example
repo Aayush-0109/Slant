@@ -1,4 +1,4 @@
-# wallpick configuration
+# slant configuration
 # Leave wallpaper_dir empty or remove it to default to %USERPROFILE%\Pictures\Wallpapers
 wallpaper_dir = %USERPROFILE%\Pictures\Wallpapers
 card_width = 520

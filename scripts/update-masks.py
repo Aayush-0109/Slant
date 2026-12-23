@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 1:1 pocket-dots Outline masks (<stem>-campo.png & <stem>-linea.png) for Wallpick."""
+"""Generate 1:1 pocket-dots Outline masks (<stem>-campo.png & <stem>-linea.png) for Slant."""
 import argparse
 import os
 import sys

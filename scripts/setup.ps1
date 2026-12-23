@@ -10,9 +10,9 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BaseDir = Split-Path -Parent $ScriptDir
-$Exe = Join-Path $BaseDir 'wallpick.exe'
+$Exe = Join-Path $BaseDir 'slant.exe'
 if (-not (Test-Path $Exe)) {
-    throw "wallpick.exe not found in $BaseDir. Extract the full release ZIP before running setup.ps1."
+    throw "slant.exe not found in $BaseDir. Extract the full release ZIP before running setup.ps1."
 }
 
 New-Item -ItemType Directory -Path (Join-Path $BaseDir 'masks'), (Join-Path $BaseDir 'thumbs') -Force | Out-Null
@@ -33,7 +33,7 @@ if (-not (Test-Path $WallpaperDir)) {
 
 # Write BOM-free config.ini
 $ini = @"
-# wallpick configuration
+# slant configuration
 wallpaper_dir = $WallpaperDir
 card_width = 520
 card_height = 300
@@ -48,30 +48,30 @@ Write-Host "[OK] Wrote config.ini -> $WallpaperDir" -ForegroundColor Green
 # Optional Startup shortcut
 $doStartup = $AutoStart.IsPresent
 if (-not $NonInteractive -and -not $AutoStart.IsPresent) {
-    $ans = Read-Host "Start wallpick hotkey daemon automatically on Windows login? (Y/n)"
+    $ans = Read-Host "Start slant hotkey daemon automatically on Windows login? (Y/n)"
     $doStartup = ($ans -eq '' -or $ans -match '^[Yy]')
 }
 if ($doStartup) {
     $startupDir = [Environment]::GetFolderPath('Startup')
-    $lnkPath = Join-Path $startupDir 'wallpick-hotkey.lnk'
+    $lnkPath = Join-Path $startupDir 'slant-hotkey.lnk'
     $wsh = New-Object -ComObject WScript.Shell
     $sc = $wsh.CreateShortcut($lnkPath)
     $sc.TargetPath = $Exe
     $sc.Arguments = '--hotkey'
     $sc.WorkingDirectory = $BaseDir
-    $sc.Description = 'wallpick global hotkey daemon (Ctrl+Alt+W)'
+    $sc.Description = 'slant global hotkey daemon (Ctrl+Alt+W)'
     $sc.Save()
     Write-Host "[OK] Created startup shortcut: $lnkPath" -ForegroundColor Green
 }
 
-# Stop any running wallpick instance, warm thumbnails, and start hotkey daemon
-Get-Process wallpick -ErrorAction SilentlyContinue | Stop-Process -Force
+# Stop any running slant instance, warm thumbnails, and start hotkey daemon
+Get-Process slant -ErrorAction SilentlyContinue | Stop-Process -Force
 Write-Host "Warming thumbnail cache..." -ForegroundColor Cyan
 $warm = Start-Process -FilePath $Exe -ArgumentList '--warm-thumbs' -Wait -PassThru
 Write-Host "[OK] Thumbnail warm finished (ExitCode=$($warm.ExitCode))" -ForegroundColor Green
 
 $daemon = Start-Process -FilePath $Exe -ArgumentList '--hotkey' -WorkingDirectory $BaseDir -PassThru
-Write-Host "`n[READY] wallpick is running (PID=$($daemon.Id)). Press Ctrl + Alt + W to open the picker!" -ForegroundColor Green
+Write-Host "`n[READY] slant is running (PID=$($daemon.Id)). Press Ctrl + Alt + W to open the picker!" -ForegroundColor Green
 
 # Recommend Windows "Fill" fit mode if currently using another mode
 try {

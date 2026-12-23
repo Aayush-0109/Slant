@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::carousel::CAROUSEL_CLASS;
 use crate::config::{log_err, log_info};
 
-pub const DAEMON_CLASS: PCWSTR = w!("WallpickDaemonMsgWnd");
+pub const DAEMON_CLASS: PCWSTR = w!("SlantDaemonMsgWnd");
 pub const HOTKEY_ID: i32 = 1;
 pub const WM_TOGGLE_PICKER: u32 = WM_APP + 1;
 
@@ -34,7 +34,7 @@ unsafe extern "system" fn daemon_wnd_proc(
 
 pub fn run_daemon() -> Result<(), String> {
     unsafe {
-        let _mutex = CreateMutexW(None, false, w!("Local\\wallpick_hotkey_daemon_v1"))
+        let _mutex = CreateMutexW(None, false, w!("Local\\slant_hotkey_daemon_v1"))
             .map_err(|e| format!("CreateMutexW: {e}"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             log_info("hotkey daemon already running; exiting duplicate");
@@ -54,7 +54,7 @@ pub fn run_daemon() -> Result<(), String> {
         let daemon_hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             DAEMON_CLASS,
-            w!("wallpick_daemon"),
+            w!("slant_daemon"),
             WINDOW_STYLE(0),
             0,
             0,

@@ -29,7 +29,7 @@ pub fn app_dir() -> &'static Path {
                     if has_assets(dir) {
                         return dir.to_path_buf();
                     }
-                    // Dev mode: target/release/wallpick.exe -> workspace root
+                    // Dev mode: target/release/slant.exe -> workspace root
                     if let Some(ws) = dir.parent().and_then(|t| t.parent()) {
                         if has_assets(ws) {
                             return ws.to_path_buf();
@@ -44,7 +44,7 @@ pub fn app_dir() -> &'static Path {
 }
 
 pub fn log_line(level: &str, msg: &str) {
-    let path = app_dir().join("wallpick.log");
+    let path = app_dir().join("slant.log");
     if let Ok(meta) = std::fs::metadata(&path) {
         if meta.len() > 256 * 1024 {
             let _ = std::fs::write(&path, b"");

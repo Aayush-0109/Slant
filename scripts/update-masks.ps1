@@ -35,8 +35,8 @@ function Get-WallpaperDir {
 
 function Invoke-WarmThumbs {
     param([string]$Root)
-    $exe = Join-Path $Root 'wallpick.exe'
-    if (-not (Test-Path $exe)) { $exe = Join-Path $Root 'target\release\wallpick.exe' }
+    $exe = Join-Path $Root 'slant.exe'
+    if (-not (Test-Path $exe)) { $exe = Join-Path $Root 'target\release\slant.exe' }
     if (Test-Path $exe) {
         Write-Host "Warming thumbnail cache..." -ForegroundColor Cyan
         $p = Start-Process -FilePath $exe -ArgumentList '--warm-thumbs' -Wait -PassThru
@@ -79,7 +79,7 @@ if ((-not $Force) -and ($newCount -eq 0)) {
     exit 0
 }
 
-$TempRoot = Join-Path $env:TEMP 'wallpick-maskgen'
+$TempRoot = Join-Path $env:TEMP 'slant-maskgen'
 $UvBinDir = Join-Path $TempRoot 'uvbin'
 
 try {

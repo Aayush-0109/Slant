@@ -59,11 +59,11 @@ fn compile_shaders() {
 }
 
 fn main() {
-    println!("cargo:rerun-if-changed=wallpick.manifest");
+    println!("cargo:rerun-if-changed=slant.manifest");
 
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-        let manifest_path = manifest_dir.join("wallpick.manifest");
+        let manifest_path = manifest_dir.join("slant.manifest");
         println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
         println!(
             "cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}",

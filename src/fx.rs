@@ -22,7 +22,7 @@ use crate::config::{log_err, log_info, Config};
 use crate::d3d;
 use crate::media::{self, WallpaperFit};
 
-pub const FX_OVERLAY_CLASS: PCWSTR = w!("WallpickFxOverlayWnd");
+pub const FX_OVERLAY_CLASS: PCWSTR = w!("SlantFxOverlayWnd");
 static FX_CANCEL: AtomicBool = AtomicBool::new(false);
 
 const WALLFX_VS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/wallfx_vs.cso"));
@@ -88,7 +88,7 @@ fn read_apply_ticket(base_dir: &Path) -> u64 {
 fn claim_apply_ticket(base_dir: &Path) -> u64 {
     let _ = std::fs::create_dir_all(base_dir.join("thumbs"));
     let _guard = unsafe {
-        CreateMutexW(None, false, w!("Local\\wallpick_ticket_v1"))
+        CreateMutexW(None, false, w!("Local\\slant_ticket_v1"))
             .ok()
             .map(|h| {
                 let wres = WaitForSingleObject(h, 2000);
@@ -572,7 +572,7 @@ fn run_gpu_transition(
         let hwnd = CreateWindowExW(
             ex_style,
             FX_OVERLAY_CLASS,
-            w!("wallpick_fx"),
+            w!("slant_fx"),
             WS_POPUP | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
             0,
             0,
@@ -962,7 +962,7 @@ pub fn apply_wallpaper(base_dir: &Path, cfg: &Config, target_path: &Path) -> Res
     }
 
     let _mutex_guard = unsafe {
-        match CreateMutexW(None, false, w!("Local\\wallpick_apply_v1")) {
+        match CreateMutexW(None, false, w!("Local\\slant_apply_v1")) {
             Ok(h) => {
                 let wait_t0 = Instant::now();
                 let mut owned = false;

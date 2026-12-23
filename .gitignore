@@ -2,8 +2,8 @@
 /dist/
 /thumbs/
 /masks/
-/wallpick.exe
+/slant.exe
 config.ini
 current.txt
-wallpick.log
+slant.log
 *.pdb

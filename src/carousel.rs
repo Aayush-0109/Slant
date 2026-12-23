@@ -26,7 +26,7 @@ use crate::hotkey::{DAEMON_CLASS, HOTKEY_ID, WM_TOGGLE_PICKER};
 use crate::media;
 use crate::text::TextLayer;
 
-pub const CAROUSEL_CLASS: PCWSTR = w!("WallpickCarouselWnd");
+pub const CAROUSEL_CLASS: PCWSTR = w!("SlantCarouselWnd");
 
 const CAROUSEL_VS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/carousel_vs.cso"));
 const CAROUSEL_PS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/carousel_ps.cso"));
@@ -447,7 +447,7 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
     let open_t0 = Instant::now();
 
     unsafe {
-        let _picker_mutex = CreateMutexW(None, false, w!("Local\\wallpick_picker_v1"))
+        let _picker_mutex = CreateMutexW(None, false, w!("Local\\slant_picker_v1"))
             .map_err(|e| format!("CreateMutexW(picker): {e}"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             if let Ok(existing) = FindWindowW(CAROUSEL_CLASS, PCWSTR::null()) {
@@ -511,7 +511,7 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
         let hwnd = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP,
             CAROUSEL_CLASS,
-            w!("wallpick"),
+            w!("slant"),
             WS_POPUP,
             mi.rcMonitor.left,
             mi.rcMonitor.top,
@@ -1016,7 +1016,7 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
     Ok(())
 }
 
-/// Standalone `wallpick.exe` invocation: delegates to resident daemon if running, otherwise opens directly.
+/// Standalone `slant.exe` invocation: delegates to resident daemon if running, otherwise opens directly.
 pub fn run_picker_standalone(base_dir: &Path, cfg: &Config) -> Result<(), String> {
     unsafe {
         if let Ok(daemon) = FindWindowExW(HWND_MESSAGE, HWND::default(), DAEMON_CLASS, PCWSTR::null())
