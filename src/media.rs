@@ -3,6 +3,7 @@ use std::ffi::c_void;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
@@ -691,7 +692,19 @@ pub fn set_desktop_wallpaper(path: &Path) -> Result<(), String> {
             Some(wide.as_ptr() as *mut c_void),
             SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
         )
-        .map_err(|e| format!("SPI_SETDESKWALLPAPER({cleaned}): {e}"))
+        .map_err(|e| format!("SPI_SETDESKWALLPAPER({cleaned}): {e}"))?;
+    }
+    apply_to_other_desktops(&cleaned);
+    Ok(())
+}
+
+/// Runs in its own process because the undocumented call could crash on a future Windows build.
+/// Not waited for: it can take a second, and only desktops out of view depend on it.
+fn apply_to_other_desktops(path: &str) {
+    let started = std::env::current_exe()
+        .and_then(|exe| Command::new(exe).arg("--all-desktops").arg(path).spawn());
+    if let Err(e) = started {
+        log_err(&format!("failed to run --all-desktops: {e}"));
     }
 }
 

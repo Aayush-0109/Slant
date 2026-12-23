@@ -3,6 +3,7 @@
 mod carousel;
 mod config;
 mod d3d;
+mod desktops;
 mod fx;
 mod hotkey;
 mod media;
@@ -49,6 +50,12 @@ fn main() {
                 Err("--apply requires a wallpaper path".into())
             }
         }
+        Some("--all-desktops") => match args.get(1) {
+            Some(p) => desktops::apply_to_all(&PathBuf::from(p))
+                .map(|()| log_info("all virtual desktops updated"))
+                .map_err(|e| format!("virtual desktops: {e}")),
+            None => Err("--all-desktops requires an image path".into()),
+        },
         Some("--lockscreen") => {
             if let Some(p) = args.get(1) {
                 match media::set_lock_screen(&PathBuf::from(p)) {
