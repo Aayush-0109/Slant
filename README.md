@@ -29,7 +29,7 @@ Copy-Item .\target\release\slant.exe .\slant.exe
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 ```
 
-Setup asks for your wallpaper folder and whether to start with Windows. `scripts\uninstall.ps1` stops Slant and removes the startup shortcut.
+Setup asks for your wallpaper folder and whether to start with Windows. `scripts\uninstall.ps1` stops Slant and removes it from startup.
 
 ## Wallpapers
 

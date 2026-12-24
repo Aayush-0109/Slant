@@ -45,23 +45,30 @@ sync_lock_screen = false
 [System.IO.File]::WriteAllText((Join-Path $BaseDir 'config.ini'), $ini, $utf8NoBom)
 Write-Host "[OK] Wrote config.ini -> $WallpaperDir" -ForegroundColor Green
 
-# Optional Startup shortcut
+# Optional sign-in task: Windows can hold Startup folder apps back for minutes after sign-in
 $doStartup = $AutoStart.IsPresent
 if (-not $NonInteractive -and -not $AutoStart.IsPresent) {
     $ans = Read-Host "Start slant hotkey daemon automatically on Windows login? (Y/n)"
     $doStartup = ($ans -eq '' -or $ans -match '^[Yy]')
 }
 if ($doStartup) {
-    $startupDir = [Environment]::GetFolderPath('Startup')
-    $lnkPath = Join-Path $startupDir 'slant-hotkey.lnk'
-    $wsh = New-Object -ComObject WScript.Shell
-    $sc = $wsh.CreateShortcut($lnkPath)
-    $sc.TargetPath = $Exe
-    $sc.Arguments = '--hotkey'
-    $sc.WorkingDirectory = $BaseDir
-    $sc.Description = 'slant global hotkey daemon (Ctrl+Alt+W)'
-    $sc.Save()
-    Write-Host "[OK] Created startup shortcut: $lnkPath" -ForegroundColor Green
+    try {
+        $user = "$env:USERDOMAIN\$env:USERNAME"
+        $task = @{
+            TaskName    = 'Slant'
+            Description = 'Starts the Slant wallpaper picker when you sign in.'
+            Trigger     = New-ScheduledTaskTrigger -AtLogOn -User $user
+            Action      = New-ScheduledTaskAction -Execute $Exe -Argument '--hotkey' -WorkingDirectory $BaseDir
+            Principal   = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
+            Settings    = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4 -MultipleInstances IgnoreNew
+        }
+        Register-ScheduledTask @task -Force -ErrorAction Stop | Out-Null
+        $oldShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'slant-hotkey.lnk'
+        if (Test-Path $oldShortcut) { Remove-Item $oldShortcut -Force }
+        Write-Host "[OK] Slant will start when you sign in (Task Scheduler: Slant)" -ForegroundColor Green
+    } catch {
+        Write-Host "[WARN] Could not set Slant to start at sign-in: $_" -ForegroundColor Yellow
+    }
 }
 
 # Stop any running slant instance, warm thumbnails, and start hotkey daemon
