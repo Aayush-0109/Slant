@@ -485,6 +485,13 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
         let screen_w = (mi.rcMonitor.right - mi.rcMonitor.left).max(320);
         let screen_h = (mi.rcMonitor.bottom - mi.rcMonitor.top).max(240);
 
+        let preview_handle = current.clone().map(|path| {
+            let base = base_dir.to_path_buf();
+            std::thread::spawn(move || {
+                media::load_preview(&base, &path, screen_w as u32, screen_h as u32)
+            })
+        });
+
         let mut card_w = (cfg.card_width as f32) * dpi_scale;
         let mut card_h = (cfg.card_height as f32) * dpi_scale;
         let max_card_w = (screen_w as f32) * 0.38;
@@ -658,6 +665,16 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
             dirty: true,
         });
         state.rebuild_filter(current.as_deref());
+        let first = state.filtered[state.selected];
+        let mut previews: HashMap<usize, Texture> = HashMap::new();
+        if let Some(Ok(Ok((w, h, rgba)))) = preview_handle.map(|thread| thread.join()) {
+            if current.as_ref() == Some(&state.items[first].path) {
+                if let Ok(srv) = d3d::create_texture_srv(&core.device, w, h, &rgba) {
+                    let (w, h) = (w as f32, h as f32);
+                    previews.insert(first, Texture { srv, w, h });
+                }
+            }
+        }
         let (preview_requests, previews_ready) = start_preview_loader(
             base_dir.to_path_buf(),
             (screen_w as u32, screen_h as u32),
@@ -722,7 +739,6 @@ pub fn run_picker(base_dir: &Path, cfg: &Config) -> Result<(), String> {
         let mut last_opacity = -1.0f32;
         let mut applying: Option<std::thread::JoinHandle<()>> = None;
         let mut applied_at: Option<Instant> = None;
-        let mut previews: HashMap<usize, Texture> = HashMap::new();
         let mut preloaded_around: Option<usize> = None;
         let mut layers: Vec<Layer> = Vec::with_capacity(MAX_LAYERS);
         let cull_pad = shadow_pad + SLOPE * card_h;

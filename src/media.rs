@@ -233,7 +233,16 @@ fn load_cached_thumb_rgba(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
 
 pub fn thumb_path_for(thumbs_dir: &Path, src: &Path) -> PathBuf {
     let name = src.file_name().unwrap_or_default().to_string_lossy();
-    thumbs_dir.join(format!("{name}.jpg"))
+    thumbs_dir.join(format!("{name}.thumb.jpg"))
+}
+
+/// Shrinks to cover the thumbnail size without cropping, so a thumbnail can stand in for the
+/// full preview at any screen shape.
+fn shrink_to_thumb(img: DynamicImage) -> DynamicImage {
+    let (w, h) = (img.width() as f32, img.height() as f32);
+    let scale = (THUMB_W as f32 / w).max(THUMB_H as f32 / h).min(1.0);
+    let side = |length: f32| ((length * scale).round() as u32).clamp(1, MAX_GPU_TEX_DIM);
+    img.resize_exact(side(w), side(h), FilterType::Triangle)
 }
 
 fn thumb_is_fresh(src: &Path, dst: &Path) -> Result<bool, String> {
@@ -254,8 +263,7 @@ fn thumb_is_fresh(src: &Path, dst: &Path) -> Result<bool, String> {
 }
 
 fn generate_thumb(thumbs_dir: &Path, src: &Path, dst: &Path) -> Result<DynamicImage, String> {
-    let img = decode_oriented_image(src)?;
-    let resized = img.resize_to_fill(THUMB_W, THUMB_H, FilterType::Triangle);
+    let resized = shrink_to_thumb(decode_oriented_image(src)?);
     let tmp = thumbs_dir.join(format!(
         "{}.{}.tmp.jpg",
         src.file_name().unwrap_or_default().to_string_lossy(),
@@ -473,7 +481,7 @@ pub fn warm_thumbnails(base_dir: &Path, wall_dir: &Path) -> (usize, usize) {
             let source = s
                 .strip_suffix(".preview.jpg")
                 .and_then(|rest| rest.rsplit_once('.'))
-                .map(|(name, _)| format!("{name}.jpg"));
+                .map(|(name, _)| format!("{name}.thumb.jpg"));
             if source.is_some_and(|thumb| valid_thumbs.contains(std::ffi::OsStr::new(&thumb))) {
                 continue;
             }
