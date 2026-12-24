@@ -9,6 +9,11 @@ Item {
     width: 1920
     height: 1080
 
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+    }
+
     component FakeWallpaper: QtObject {
         property string current: testLibrary.paths[1]
         property var requests: []
@@ -43,6 +48,7 @@ Item {
         }
     }
     SignalSpy { id: finished; signalName: "finished" }
+    SignalSpy { id: applied; signalName: "applied" }
     SignalSpy { id: ready; signalName: "ready" }
 
     TestCase {
@@ -62,6 +68,8 @@ Item {
             ready.target = picker;
             finished.target = picker;
             finished.clear();
+            applied.target = picker;
+            applied.clear();
             picker.forceActiveFocus();
             picker.open();
         }
@@ -137,6 +145,9 @@ Item {
             compare(wallpaper.requests, [testLibrary.paths[2]]);
             compare(finished.count, 0);
             wallpaper.applied();
+            compare(applied.count, 1);
+            compare(finished.count, 0);
+            picker.leave();
             tryCompare(finished, "count", 1);
         }
 
@@ -179,6 +190,20 @@ Item {
             request.open("GET", card.shader, false);
             request.send();
             verify(request.response.length > 0);
+        }
+
+        function test_olderPreviewsStayHiddenWhileFadingOut() {
+            tryCompare(picker, "opacity", 1);
+            keyClick(Qt.Key_Right);
+            wait(400);
+            keyClick(Qt.Key_Right);
+            wait(400);
+            picker.cardsGone = 1;
+            picker.opacity = 0.5;
+            const image = grabImage(root);
+            fuzzyCompare(image.blue(960, 300), 128, 6);
+            fuzzyCompare(image.green(960, 300), 0, 6);
+            fuzzyCompare(image.red(960, 300), 0, 6);
         }
 
         function test_wheel() {

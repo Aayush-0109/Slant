@@ -20,7 +20,7 @@ public:
     Q_INVOKABLE void apply(const QString &path);
 
 Q_SIGNALS:
-    void applied();
+    void applied(const QString &path);
     void failed(const QString &reason);
 
 private:

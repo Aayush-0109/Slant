@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "clockwidget.h"
 #include "imageprovider.h"
 #include "instance.h"
 #include "library.h"
@@ -15,6 +16,7 @@
 #include <QQmlApplicationEngine>
 #include <QStandardPaths>
 #include <QThreadPool>
+#include <QWindow>
 #include <QtQml/qqmlextensionplugin.h>
 
 Q_IMPORT_QML_PLUGIN(SlantPlugin)
@@ -67,6 +69,12 @@ int main(int argc, char *argv[])
     const ImageCache cache(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                            + QStringLiteral("/slant"));
 
+    if (settings.readEntry("MatchClockWidget", false)) {
+        QObject::connect(&wallpaper, &Wallpaper::applied, &app, [cache](const QString &path) {
+            QThreadPool::globalInstance()->start([cache, path] { matchClockWidget(cache, path); });
+        });
+    }
+
     QQmlApplicationEngine engine;
     engine.addImageProvider(ImageProvider::name(), new ImageProvider(cache));
     engine.setInitialProperties({
@@ -78,8 +86,14 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
-    QObject *window = engine.rootObjects().constFirst();
+    auto *window = qobject_cast<QWindow *>(engine.rootObjects().constFirst());
     QObject::connect(&instance, &Instance::closeRequested, window, [window] { QMetaObject::invokeMethod(window, "dismiss"); });
+    // Once the picker is hidden, the shortcut should open a new one.
+    QObject::connect(window, &QWindow::visibleChanged, &app, [&bus](bool visible) {
+        if (!visible) {
+            bus.unregisterService(appId());
+        }
+    });
 
     if (!parser.isSet(folderOption)) {
         QThreadPool::globalInstance()->start([cache, paths = library.allPaths()] { cache.removeUnused(paths); });

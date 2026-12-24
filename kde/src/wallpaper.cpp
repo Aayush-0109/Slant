@@ -99,5 +99,5 @@ void Wallpaper::finishOne(const QString &path, const QString &error)
     if (m_syncLockScreen) {
         setLockScreen(QUrl::fromLocalFile(path).toString());
     }
-    Q_EMIT applied();
+    Q_EMIT applied(path);
 }

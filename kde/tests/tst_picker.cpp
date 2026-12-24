@@ -23,11 +23,12 @@ public Q_SLOTS:
     {
         const QStringList names{QStringLiteral("city"), QStringLiteral("forest"), QStringLiteral("lake"),
                                 QStringLiteral("mountain"), QStringLiteral("train")};
+        const QList<QColor> colors{Qt::gray, Qt::red, Qt::green, Qt::blue, Qt::white};
         QImage image(64, 36, QImage::Format_RGB32);
-        image.fill(Qt::darkGreen);
         QDir(m_dir.path()).mkdir(QStringLiteral("wallpapers"));
-        for (const QString &name : names) {
-            image.save(m_dir.filePath(QStringLiteral("wallpapers/%1.png").arg(name)));
+        for (qsizetype i = 0; i < names.size(); ++i) {
+            image.fill(colors[i]);
+            image.save(m_dir.filePath(QStringLiteral("wallpapers/%1.png").arg(names[i])));
         }
         engine->addImageProvider(ImageProvider::name(),
                                  new ImageProvider(ImageCache(m_dir.filePath(QStringLiteral("cache")))));

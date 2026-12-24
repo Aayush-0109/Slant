@@ -2,6 +2,7 @@
 #include "imagecache.h"
 #include "imageprovider.h"
 #include "library.h"
+#include "textcolor.h"
 
 #include <QDir>
 #include <QFile>
@@ -108,6 +109,50 @@ private Q_SLOTS:
         QCOMPARE(QDir(folder).entryList(QDir::Files).size(), 1);
         cache.removeUnused({});
         QVERIFY(QDir(folder).isEmpty());
+    }
+
+    void textColorIsReadable_data()
+    {
+        QTest::addColumn<QColor>("background");
+        QTest::addColumn<bool>("light");
+        QTest::newRow("night") << QColor(12, 20, 45) << true;
+        QTest::newRow("snow") << QColor(235, 240, 250) << false;
+        QTest::newRow("sky") << QColor(140, 180, 230) << false;
+        QTest::newRow("black") << QColor(Qt::black) << true;
+    }
+
+    void textColorIsReadable()
+    {
+        QFETCH(QColor, background);
+        QFETCH(bool, light);
+        QImage image(192, 108, QImage::Format_RGB32);
+        image.fill(background);
+        const double text = luminance(textColorFor(image, {40, 5, 100, 14}));
+        const double behind = luminance(background);
+        QCOMPARE(text > behind, light);
+        QVERIFY((std::max(text, behind) + 0.05) / (std::min(text, behind) + 0.05) >= 4.5);
+    }
+
+    void textColorTakesHueFromThePictureAndLightnessFromTheArea()
+    {
+        QImage image(192, 108, QImage::Format_RGB32);
+        image.fill(QColor(200, 40, 40));
+        for (int y = 0; y < 30; ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                image.setPixelColor(x, y, Qt::white);
+            }
+        }
+        const QColor color = textColorFor(image, {40, 5, 100, 14});
+        QVERIFY(luminance(color) < 0.2);
+        QVERIFY(color.red() > color.blue() + 40);
+    }
+
+    void textColorHandlesOddInput()
+    {
+        QVERIFY(!textColorFor({}, {0, 0, 10, 10}).isValid());
+        QImage image(20, 20, QImage::Format_RGB32);
+        image.fill(Qt::gray);
+        QVERIFY(textColorFor(image, {500, 500, 10, 10}).isValid());
     }
 
     void providerHandlesAwkwardNames()

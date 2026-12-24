@@ -35,6 +35,8 @@ FocusScope {
     property real cardsGone: 0
 
     signal ready()
+    // The wallpaper is set. The picker stays up until leave() is called.
+    signal applied()
     signal finished()
 
     function select(index: int) {
@@ -50,6 +52,11 @@ FocusScope {
             hold.stop();
             closing.start();
         }
+    }
+
+    function leave() {
+        closing.fadeDuration = 320;
+        closing.start();
     }
 
     function applySelected() {
@@ -106,6 +113,8 @@ FocusScope {
 
     focus: true
     opacity: 0
+    // Fades as one picture. Otherwise older previews show through the newest one.
+    layer.enabled: opacity < 1
 
     onSelectedPathChanged: showPreview()
 
@@ -178,7 +187,7 @@ FocusScope {
         target: root.wallpaper
 
         function onApplied() {
-            settling.start();
+            root.applied();
         }
 
         function onFailed(reason) {
@@ -252,18 +261,18 @@ FocusScope {
         easing.type: Easing.InOutCubic
     }
 
-    // Plasma needs a moment to load the picture and fade it in behind the preview.
-    Timer {
-        id: settling
-
-        interval: 900
-        onTriggered: closing.start()
-    }
-
     SequentialAnimation {
         id: closing
 
-        NumberAnimation { target: root; property: "opacity"; to: 0; duration: 170; easing.type: Easing.InOutCubic }
+        property int fadeDuration: 170
+
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            to: 0
+            duration: closing.fadeDuration
+            easing.type: Easing.InOutCubic
+        }
         ScriptAction { script: root.finished() }
     }
 

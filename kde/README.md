@@ -33,9 +33,15 @@ Slant reads `~/Pictures/Wallpapers`. To change its settings, create `~/.config/s
 [General]
 Folder=/path/to/wallpapers
 SyncLockScreen=true
+MatchClockWidget=true
 ```
 
-`SyncLockScreen` also sets the lock screen and is off by default. `slant --folder <path>` shows another folder once.
+Both options are off by default:
+
+- `SyncLockScreen` also sets the lock screen.
+- `MatchClockWidget` recolours the [Modern Clock](https://store.kde.org/p/2135653) desktop widget to suit each wallpaper you apply.
+
+`slant --folder <path>` shows another folder once.
 
 Screen-sized copies of your wallpapers are kept in `~/.cache/slant`.
 

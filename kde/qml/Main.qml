@@ -42,6 +42,20 @@ Window {
         screenPixels: Qt.size(Math.round(Screen.width * Screen.devicePixelRatio),
             Math.round(Screen.height * Screen.devicePixelRatio))
         onReady: root.present()
+        onApplied: backdrop.cover(root.library.preview(selectedPath, screenPixels))
+        onFinished: {
+            if (backdrop.source.toString().length > 0) {
+                root.visible = false;
+            } else {
+                Qt.quit();
+            }
+        }
+    }
+
+    Backdrop {
+        id: backdrop
+
+        onShown: picker.leave()
         onFinished: Qt.quit()
     }
 
