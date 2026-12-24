@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Slant
+GenericName=Wallpaper Picker
+Comment=Browse and set wallpapers with a live preview
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/slant
+Icon=io.github.aayush_0109.Slant
+Categories=Qt;KDE;Utility;
+Keywords=wallpaper;background;desktop;
+OnlyShowIn=KDE;
+StartupNotify=false
+X-KDE-Shortcuts=Ctrl+Alt+W
