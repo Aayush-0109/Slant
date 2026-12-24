@@ -4,6 +4,8 @@ A keyboard-driven wallpaper picker for Windows 10 and 11, built in Rust with Dir
 
 Press `Ctrl + Alt + W`, glide through a strip of slanted cards while the whole screen previews each wallpaper, and press `Enter` to keep one.
 
+![The Slant picker: a strip of slanted wallpaper cards over a full-screen preview](docs/screenshot.jpg)
+
 Slant is based on [Wallpick](https://github.com/tareeqhh/Wallpick) by Tarique (MIT).
 
 ## Controls
